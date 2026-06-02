@@ -1,0 +1,28 @@
+{
+  "data": {
+    "children": [
+      {
+        "data": {
+          "title": "Claude 4 achieves new SOTA on coding benchmarks",
+          "url": "https://example.com/claude4-sota",
+          "author": "ml_researcher",
+          "score": 1250,
+          "created_utc": 1748822400,
+          "permalink": "/r/MachineLearning/comments/abc123/claude_4",
+          "is_self": false
+        }
+      },
+      {
+        "data": {
+          "title": "Weekly Discussion: Best local LLM setups",
+          "url": "",
+          "author": "local_llm_fan",
+          "score": 430,
+          "created_utc": 1748736000,
+          "permalink": "/r/LocalLLaMA/comments/def456/weekly_discussion",
+          "is_self": true
+        }
+      }
+    ]
+  }
+}
