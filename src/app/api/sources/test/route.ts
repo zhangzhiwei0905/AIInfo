@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import type { Source } from '@prisma/client'
+import type { Prisma, Source } from '@prisma/client'
 import { getFetcher } from '@/features/fetchers'
 import { testSource } from '@/features/sources/test-source'
 import { testSourceSchema } from '@/features/sources/schema'
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     type: parsed.data.type,
     name: parsed.data.name,
     url: parsed.data.url ?? null,
-    config: parsed.data.config ?? null,
+    config: (parsed.data.config ?? null) as Prisma.JsonValue,
     enabled: parsed.data.enabled ?? true,
     lastFetchedAt: null,
     lastError: null,

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
 import { createSourceSchema } from '@/features/sources/schema'
@@ -48,7 +49,12 @@ export async function POST(request: Request) {
       return NextResponse.json(ok(source), { status: 201 })
     }
 
-    const source = await db.source.create({ data: parsed.data })
+    const source = await db.source.create({
+      data: {
+        ...parsed.data,
+        config: parsed.data.config as Prisma.InputJsonValue | undefined,
+      },
+    })
     return NextResponse.json(ok(source), { status: 201 })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)

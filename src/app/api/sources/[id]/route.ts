@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
 import { patchSourceSchema } from '@/features/sources/schema'
@@ -22,7 +23,13 @@ export async function PATCH(
   }
 
   try {
-    const source = await db.source.update({ where: { id }, data: parsed.data })
+    const source = await db.source.update({
+      where: { id },
+      data: {
+        ...parsed.data,
+        config: parsed.data.config as Prisma.InputJsonValue | undefined,
+      },
+    })
     return NextResponse.json(ok(source))
   } catch {
     return NextResponse.json(fail('Source not found'), { status: 404 })

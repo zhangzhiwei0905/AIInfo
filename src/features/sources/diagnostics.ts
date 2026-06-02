@@ -17,7 +17,7 @@ export class DiagnosticError extends Error {
   }
 }
 
-const PREFIX_RE = /^\[(NETWORK|HTTP|PARSE|EMPTY|CONFIG)\]\s*(.*)$/s
+const PREFIX_RE = /^\[(NETWORK|HTTP|PARSE|EMPTY|CONFIG)\]\s*(.*)$/
 
 export function encodeDiagnostic(diagnostic: SourceDiagnostic): string {
   const firstLine = `[${diagnostic.code}] ${diagnostic.message}`
@@ -26,15 +26,15 @@ export function encodeDiagnostic(diagnostic: SourceDiagnostic): string {
 
 export function parseDiagnostic(value: string | null | undefined): SourceDiagnostic | null {
   if (!value) return null
-  const match = value.match(PREFIX_RE)
+  const [firstLine, ...raw] = value.split('\n')
+  const match = firstLine.match(PREFIX_RE)
   if (!match) {
-    return { code: 'NETWORK', message: value, rawError: value }
+    return { code: 'NETWORK', message: firstLine, rawError: value }
   }
-  const [, code, rest] = match
-  const [message, ...raw] = rest.split('\n')
+  const [, code, message] = match
   return {
     code: code as DiagnosticCode,
-    message: message || value,
+    message: message || firstLine,
     rawError: raw.length ? raw.join('\n') : undefined,
   }
 }
