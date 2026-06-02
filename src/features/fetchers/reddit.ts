@@ -1,4 +1,5 @@
 import type { Source } from '@prisma/client'
+import { DiagnosticError } from '@/features/sources/diagnostics'
 import type { RawItem, Fetcher } from './types'
 
 interface RedditPost {
@@ -30,11 +31,22 @@ export const redditFetcher: Fetcher = {
     const res = await fetch(
       `https://www.reddit.com/r/${sub}/hot.json?limit=50`,
       {
-        headers: { 'User-Agent': 'AIRadar/1.0' },
+        headers: { 'User-Agent': 'AI-Radar/0.1' },
         signal: AbortSignal.timeout(20_000),
       }
     )
-    const json = await res.json()
-    return mapRedditListing(json)
+    if (!res.ok) {
+      throw new DiagnosticError('HTTP', `Reddit r/${sub} returned HTTP ${res.status} ${res.statusText}`)
+    }
+    try {
+      const json = await res.json()
+      const items = mapRedditListing(json)
+      if (items.length === 0) throw new DiagnosticError('EMPTY', `No posts parsed from r/${sub}`)
+      return items
+    } catch (err) {
+      if (err instanceof DiagnosticError) throw err
+      const message = err instanceof Error ? err.message : String(err)
+      throw new DiagnosticError('PARSE', `Failed to parse Reddit r/${sub} response`, message)
+    }
   },
 }

@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { Source } from '@prisma/client'
+import { DiagnosticError } from '@/features/sources/diagnostics'
 import type { RawItem, Fetcher } from './types'
 
 export function parseTrendingHtml(html: string): RawItem[] {
@@ -26,16 +27,22 @@ export function parseTrendingHtml(html: string): RawItem[] {
 
 export const githubTrendingFetcher: Fetcher = {
   async fetch(source: Source): Promise<RawItem[]> {
-    const config = source.config as { language?: string } | null
-    const lang = config?.language ? `?language=${encodeURIComponent(config.language)}` : ''
+    const config = source.config as { language?: string; githubLanguage?: string } | null
+    const language = config?.githubLanguage ?? config?.language
+    const lang = language ? `?language=${encodeURIComponent(language)}` : ''
     const res = await fetch(
       `https://github.com/trending${lang}`,
       {
-        headers: { 'User-Agent': 'AIRadar/1.0' },
+        headers: { 'User-Agent': 'AI-Radar/0.1' },
         signal: AbortSignal.timeout(15_000),
       }
     )
     const html = await res.text()
-    return parseTrendingHtml(html)
+    if (!res.ok) {
+      throw new DiagnosticError('HTTP', `GitHub Trending returned HTTP ${res.status} ${res.statusText}`, html.slice(0, 300))
+    }
+    const items = parseTrendingHtml(html)
+    if (items.length === 0) throw new DiagnosticError('EMPTY', 'No repositories parsed from GitHub Trending')
+    return items
   },
 }

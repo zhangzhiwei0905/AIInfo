@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { mapRedditListing } from './reddit'
+import { mapRedditListing, redditFetcher } from './reddit'
 
 const listing = JSON.parse(readFileSync(join(__dirname, '__fixtures__/reddit-hot.json'), 'utf-8'))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('mapRedditListing', () => {
   it('maps external link posts', () => {
@@ -23,5 +27,18 @@ describe('mapRedditListing', () => {
   it('returns both items', () => {
     const items = mapRedditListing(listing)
     expect(items).toHaveLength(2)
+  })
+})
+
+
+describe('redditFetcher', () => {
+  it('throws HTTP when API response is not ok', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: 'Too Many Requests',
+      text: vi.fn().mockResolvedValue('rate limited'),
+    }))
+    await expect(redditFetcher.fetch({ config: { subreddit: 'LocalLLaMA' } } as never)).rejects.toMatchObject({ code: 'HTTP' })
   })
 })
