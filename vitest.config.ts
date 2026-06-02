@@ -8,6 +8,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.ts'],
     coverage: { provider: 'v8', reporter: ['text', 'html'] },
+    fileParallelism: false,
   },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
