@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { db } from '@/lib/db'
 import { resetDb } from '@/test/db'
+import { DiagnosticError } from '@/features/sources/diagnostics'
 import { runFetchStage } from './fetch-stage'
 
 describe('runFetchStage', () => {
@@ -45,7 +46,23 @@ describe('runFetchStage', () => {
     await expect(runFetchStage([source], { getFetcher })).resolves.not.toThrow()
 
     const updated = await db.source.findUnique({ where: { id: source.id } })
+    expect(updated?.lastError).toContain('[NETWORK]')
     expect(updated?.lastError).toContain('network error')
+  })
+
+
+  it('preserves diagnostic error codes on failure', async () => {
+    const source = await db.source.create({
+      data: { type: 'RSS', name: 'Bad Source', url: 'https://example.com/feed' },
+    })
+    const getFetcher = vi.fn().mockReturnValue({
+      fetch: vi.fn().mockRejectedValue(new DiagnosticError('PARSE', 'Invalid feed')),
+    })
+
+    await runFetchStage([source], { getFetcher })
+
+    const updated = await db.source.findUnique({ where: { id: source.id } })
+    expect(updated?.lastError).toBe('[PARSE] Invalid feed')
   })
 
   it('processes good source even when another source fails', async () => {

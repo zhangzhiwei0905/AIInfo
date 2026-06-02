@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 config()
-import { db } from '../src/lib/db'
 
 async function main() {
+  const { db } = await import('../src/lib/db')
   const result = await db.item.updateMany({
     where: { aiStatus: 'FAILED' },
     data: { aiStatus: 'PENDING', aiError: null },

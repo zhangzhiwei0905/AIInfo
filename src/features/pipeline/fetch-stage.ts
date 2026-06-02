@@ -1,6 +1,7 @@
 import type { Source } from '@prisma/client'
 import { db } from '@/lib/db'
 import type { Fetcher } from '@/features/fetchers/types'
+import { diagnosticFromUnknown, encodeDiagnostic } from '@/features/sources/diagnostics'
 import { persistItems } from './persist'
 
 interface FetchStageDeps {
@@ -17,10 +18,10 @@ async function fetchSource(source: Source, deps: FetchStageDeps): Promise<void> 
       data: { lastFetchedAt: new Date(), lastError: null },
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const diagnostic = diagnosticFromUnknown(err)
     await db.source.update({
       where: { id: source.id },
-      data: { lastError: message },
+      data: { lastError: encodeDiagnostic(diagnostic) },
     })
   }
 }

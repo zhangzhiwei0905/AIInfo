@@ -6,12 +6,14 @@ vi.mock('@/lib/db', () => ({
     source: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }))
+vi.mock('@/features/fetchers/index', () => ({ getFetcher: vi.fn() }))
+vi.mock('@/features/ai/process', () => ({ processItem: vi.fn() }))
 vi.mock('./fetch-stage', () => ({ runFetchStage: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('./ai-stage', () => ({ runAiStage: vi.fn().mockResolvedValue(undefined) }))
 
 describe('runPipeline', () => {
   beforeEach(() => {
-    vi.resetModules()
+    vi.clearAllMocks()
   })
 
   it('calls fetch stage then AI stage in order', async () => {

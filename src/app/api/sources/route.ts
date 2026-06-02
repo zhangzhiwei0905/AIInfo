@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server'
-import { z } from 'zod'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
-
-const createSchema = z.object({
-  type: z.enum(['RSS', 'GITHUB_TRENDING', 'HACKERNEWS', 'REDDIT']),
-  name: z.string().min(1),
-  url: z.string().url().optional().nullable(),
-})
+import { createSourceSchema } from '@/features/sources/schema'
+import { createSourceDataFromTemplate } from '@/features/sources/templates'
 
 export async function GET(_request: Request) {
   const sources = await db.source.findMany({
@@ -35,11 +31,33 @@ export async function POST(request: Request) {
     return NextResponse.json(fail('Invalid JSON'), { status: 400 })
   }
 
-  const parsed = createSchema.safeParse(body)
+  const parsed = createSourceSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(fail(parsed.error.message), { status: 400 })
   }
 
-  const source = await db.source.create({ data: parsed.data })
-  return NextResponse.json(ok(source), { status: 201 })
+  try {
+    if ('templateKey' in parsed.data) {
+      const data = createSourceDataFromTemplate(parsed.data.templateKey)
+      const source = await db.source.create({
+        data: {
+          ...data,
+          url: parsed.data.url ?? data.url,
+          enabled: parsed.data.enabled ?? data.enabled,
+        },
+      })
+      return NextResponse.json(ok(source), { status: 201 })
+    }
+
+    const source = await db.source.create({
+      data: {
+        ...parsed.data,
+        config: parsed.data.config as Prisma.InputJsonValue | undefined,
+      },
+    })
+    return NextResponse.json(ok(source), { status: 201 })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return NextResponse.json(fail(message), { status: 400 })
+  }
 }

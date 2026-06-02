@@ -48,6 +48,34 @@ describe('POST /api/sources', () => {
     expect(count).toBe(1)
   })
 
+
+  it('creates a source from template', async () => {
+    const res = await POST(new Request('http://localhost/api/sources', {
+      method: 'POST',
+      body: JSON.stringify({ templateKey: 'google-ai-blog' }),
+      headers: { 'content-type': 'application/json' },
+    }))
+    const body = await res.json()
+    expect(res.status).toBe(201)
+    expect(body.data.name).toBe('Google AI Blog')
+    expect(body.data.config.templateKey).toBe('google-ai-blog')
+  })
+
+  it('creates a source with config metadata', async () => {
+    const res = await POST(new Request('http://localhost/api/sources', {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'RSS',
+        name: 'Custom',
+        url: 'https://example.com/feed.xml',
+        config: { tier: 'EXPLORE', language: 'zh' },
+      }),
+      headers: { 'content-type': 'application/json' },
+    }))
+    const body = await res.json()
+    expect(body.data.config.tier).toBe('EXPLORE')
+  })
+
   it('returns 400 for invalid body', async () => {
     const res = await POST(
       new Request('http://localhost/api/sources', {

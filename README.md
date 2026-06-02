@@ -1,5 +1,42 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Local Database
+
+PostgreSQL is provided by Docker Compose for local development and tests.
+
+```bash
+npm run db:start
+cp .env.example .env
+cp .env.test.example .env.test
+npx prisma migrate dev
+npx prisma db seed
+```
+
+The local container exposes PostgreSQL on `localhost:5433`:
+
+- Development database: `postgresql://airadar:airadar@localhost:5433/airadar`
+- Test database: `postgresql://airadar:airadar@localhost:5433/airadar_test`
+
+To stop the database without deleting its volume:
+
+```bash
+npm run db:stop
+```
+
+To remove the container while keeping Docker named volume management explicit:
+
+```bash
+npm run db:down
+```
+
+
+
+## Source Center
+
+Open `/sources` to manage feeds. Core sources are intended for high-signal daily reading; explore sources are optional and may be noisier or more network-sensitive.
+
+For Chinese sources without clear official RSS, paste a full third-party Feed/RSSHub URL into the source URL field. The app does not deploy RSSHub or scrape site HTML in the first version.
+
 ## Getting Started
 
 First, run the development server:
