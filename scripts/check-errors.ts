@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 config()
-import { db } from '../src/lib/db'
 
 async function main() {
+  const { db } = await import('../src/lib/db')
   const failed = await db.item.findMany({
     where: { aiStatus: 'FAILED' },
     take: 3,

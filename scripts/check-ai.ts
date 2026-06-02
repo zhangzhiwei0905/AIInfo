@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 config()
-import { db } from '../src/lib/db'
 
 async function main() {
+  const { db } = await import('../src/lib/db')
   const done = await db.item.count({ where: { aiStatus: 'DONE' } })
   const pending = await db.item.count({ where: { aiStatus: 'PENDING' } })
   const failed = await db.item.count({ where: { aiStatus: 'FAILED' } })

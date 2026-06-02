@@ -1,6 +1,10 @@
 import { config } from 'dotenv'
 config()
-import { runPipeline } from '../src/features/pipeline/run'
-runPipeline()
-  .then(() => { console.log('Pipeline complete.'); process.exit(0) })
-  .catch((e) => { console.error(e); process.exit(1) })
+
+async function main() {
+  const { runPipeline } = await import('../src/features/pipeline/run')
+  await runPipeline()
+  console.log('Pipeline complete.')
+}
+
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })

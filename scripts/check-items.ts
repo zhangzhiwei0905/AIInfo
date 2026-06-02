@@ -1,8 +1,8 @@
 import { config } from 'dotenv'
 config()
-import { db } from '../src/lib/db'
 
 async function main() {
+  const { db } = await import('../src/lib/db')
   const total = await db.item.count()
   const bySource = await db.item.groupBy({
     by: ['sourceId'],
