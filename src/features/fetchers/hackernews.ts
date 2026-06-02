@@ -24,13 +24,13 @@ export function mapHnItem(item: Record<string, unknown>): RawItem {
 export const hnFetcher: Fetcher = {
   async fetch(_source: Source): Promise<RawItem[]> {
     const topRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json',
-      { signal: AbortSignal.timeout(10_000) })
+      { signal: AbortSignal.timeout(20_000) })
     const ids: number[] = await topRes.json()
     const top100 = ids.slice(0, 100)
     const results = await Promise.allSettled(
       top100.map(async (id) => {
         const r = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`,
-          { signal: AbortSignal.timeout(10_000) })
+          { signal: AbortSignal.timeout(20_000) })
         return r.json()
       })
     )

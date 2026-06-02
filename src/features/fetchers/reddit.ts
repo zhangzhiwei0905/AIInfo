@@ -31,7 +31,7 @@ export const redditFetcher: Fetcher = {
       `https://www.reddit.com/r/${sub}/hot.json?limit=50`,
       {
         headers: { 'User-Agent': 'AIRadar/1.0' },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(20_000),
       }
     )
     const json = await res.json()
