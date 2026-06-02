@@ -14,52 +14,13 @@ import {
   TestTube,
   CheckCircle,
 } from '@phosphor-icons/react'
-
-interface SourceConfig {
-  tier?: 'CORE' | 'EXPLORE'
-  channel?: 'OFFICIAL' | 'THIRD_PARTY' | 'API' | 'COMMUNITY'
-  language?: 'zh' | 'en' | 'mixed'
-  category?: 'company' | 'media' | 'research' | 'open_source' | 'community'
-  templateKey?: string
-  subreddit?: string
-  githubLanguage?: string
-  notes?: string
-  [key: string]: unknown
-}
-
-interface Source {
-  id: string
-  type: string
-  name: string
-  url: string | null
-  config: SourceConfig | null
-  enabled: boolean
-  lastFetchedAt: string | null
-  lastError: string | null
-  createdAt: string
-}
-
-interface SourceTemplate {
-  key: string
-  name: string
-  tier: 'CORE' | 'EXPLORE'
-  type: string
-  channel: string
-  language: string
-  category: string
-  url?: string
-  urlTemplate?: string
-  requiresUrl?: boolean
-  enabledByDefault: boolean
-  description: string
-}
-
-interface TestResult {
-  ok: boolean
-  itemCount: number
-  samples: Array<{ title: string; url: string }>
-  diagnostic?: { code: string; message: string; rawError?: string }
-}
+import {
+  failedTestFeedback,
+  formatTestFeedback,
+  pendingTestFeedback,
+  type SourceTestFeedback,
+} from './test-feedback'
+import type { Source, SourceConfig, SourceTemplate } from './types'
 
 const TYPE_LABELS: Record<string, string> = {
   RSS: 'RSS',
@@ -146,7 +107,7 @@ export default function SourcesPage() {
   const [submitting, setSubmitting] = useState(false)
   const [fetchStatus, setFetchStatus] = useState<'idle' | 'triggered'>('idle')
   const [testing, setTesting] = useState<Record<string, boolean>>({})
-  const [testResults, setTestResults] = useState<Record<string, TestResult>>({})
+  const [testFeedback, setTestFeedback] = useState<Record<string, SourceTestFeedback>>({})
 
   async function loadSources() {
     setLoading(true)
@@ -247,10 +208,28 @@ export default function SourcesPage() {
 
   async function testSavedSource(source: Source) {
     setTesting((prev) => ({ ...prev, [source.id]: true }))
-    const res = await fetch(`/api/sources/${source.id}/test`, { method: 'POST' })
-    const body = await res.json()
-    if (body.success) setTestResults((prev) => ({ ...prev, [source.id]: body.data }))
-    setTesting((prev) => ({ ...prev, [source.id]: false }))
+    setTestFeedback((prev) => ({ ...prev, [source.id]: pendingTestFeedback() }))
+
+    try {
+      const res = await fetch(`/api/sources/${source.id}/test`, { method: 'POST' })
+      const body = await res.json()
+
+      if (body.success) {
+        setTestFeedback((prev) => ({ ...prev, [source.id]: formatTestFeedback(body.data) }))
+      } else {
+        setTestFeedback((prev) => ({
+          ...prev,
+          [source.id]: failedTestFeedback(`测试失败：${body.error ?? '接口没有返回可用结果'}`),
+        }))
+      }
+    } catch (err) {
+      setTestFeedback((prev) => ({
+        ...prev,
+        [source.id]: failedTestFeedback('测试失败：请求没有成功发出', err instanceof Error ? err.message : undefined),
+      }))
+    } finally {
+      setTesting((prev) => ({ ...prev, [source.id]: false }))
+    }
   }
 
   async function triggerFetch() {
@@ -274,7 +253,7 @@ export default function SourcesPage() {
 
   function renderSource(source: Source, emphasize = false) {
     const diagnostic = parseDiagnostic(source.lastError)
-    const result = testResults[source.id]
+    const feedback = testFeedback[source.id]
     const isEditing = editingId === source.id
     return (
       <div key={source.id} style={{ borderBottom: '1px solid var(--border)', padding: '12px 0', opacity: source.enabled ? 1 : 0.55 }}>
@@ -306,7 +285,7 @@ export default function SourcesPage() {
                   {diagnostic && <span style={{ color: 'var(--destructive)', display: 'flex', alignItems: 'center', gap: 3 }}><Warning size={11} />{diagnostic.message.slice(0, 90)}</span>}
                 </div>
                 {emphasize && diagnostic && <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 4 }}>{suggestionFor(diagnostic.code)}</div>}
-                {result && <div style={{ fontSize: '0.75rem', color: result.ok ? 'var(--accent)' : 'var(--destructive)', marginTop: 6 }}>{result.ok ? `测试成功，抓到 ${result.itemCount} 条：${result.samples.map((s) => s.title).join(' / ')}` : `测试失败：${result.diagnostic?.message}`}</div>}
+                {feedback && <div role="status" aria-live="polite" style={{ fontSize: '0.75rem', color: feedback.status === 'success' ? 'var(--accent)' : feedback.status === 'pending' ? 'var(--text-secondary)' : 'var(--destructive)', marginTop: 8, padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-subtle)' }}><div style={{ fontWeight: 500 }}>{feedback.message}</div>{feedback.detail && <div style={{ color: 'var(--text-muted)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 680 }}>{feedback.detail}</div>}</div>}
               </>
             )}
           </div>
@@ -319,7 +298,7 @@ export default function SourcesPage() {
               </>
             ) : (
               <>
-                <button onClick={() => testSavedSource(source)} title="测试抓取" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: testing[source.id] ? 'var(--accent)' : 'var(--text-muted)' }}><TestTube size={15} /></button>
+                <button onClick={() => testSavedSource(source)} disabled={testing[source.id]} title="测试抓取" style={{ ...buttonBase, height: 28, padding: '0 8px', background: testing[source.id] ? 'var(--bg-subtle)' : 'none', border: '1px solid var(--border)', cursor: testing[source.id] ? 'wait' : 'pointer', color: testing[source.id] ? 'var(--accent)' : 'var(--text-muted)' }}><TestTube size={15} />{testing[source.id] ? '测试中' : '测试'}</button>
                 <button onClick={() => beginEdit(source)} title="编辑" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--text-muted)' }}><PencilSimple size={15} /></button>
                 <button onClick={() => toggleEnabled(source.id, source.enabled)} title={source.enabled ? '禁用' : '启用'} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: source.enabled ? 'var(--accent)' : 'var(--text-muted)' }}>{source.enabled ? <ToggleRight size={20} weight="fill" /> : <ToggleLeft size={20} />}</button>
                 <button onClick={() => deleteSource(source.id)} title="删除" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--text-muted)' }}><Trash size={15} /></button>
