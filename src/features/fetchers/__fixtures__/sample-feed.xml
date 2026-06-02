@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>AI Blog</title>
+    <link>https://example.com</link>
+    <description>AI news</description>
+    <item>
+      <title>GPT-5 Released</title>
+      <link>https://example.com/gpt5</link>
+      <pubDate>Mon, 02 Jun 2026 08:00:00 +0000</pubDate>
+      <description>OpenAI releases GPT-5 with improved reasoning.</description>
+      <author>OpenAI Team</author>
+    </item>
+    <item>
+      <title>Claude 4 Benchmark</title>
+      <link>https://example.com/claude4</link>
+      <pubDate>Sun, 01 Jun 2026 12:00:00 +0000</pubDate>
+      <description>Anthropic publishes Claude 4 benchmark results.</description>
+    </item>
+  </channel>
+</rss>
