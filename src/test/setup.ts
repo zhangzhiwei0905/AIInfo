@@ -1,1 +1,2 @@
-// Global test setup. Extended in later tasks.
+import { config } from 'dotenv'
+config({ path: '.env.test' })
