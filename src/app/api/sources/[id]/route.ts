@@ -1,13 +1,7 @@
 import { NextResponse } from 'next/server'
-import { z } from 'zod'
 import { db } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
-
-const patchSchema = z.object({
-  name: z.string().min(1).optional(),
-  url: z.string().url().nullable().optional(),
-  enabled: z.boolean().optional(),
-})
+import { patchSourceSchema } from '@/features/sources/schema'
 
 export async function PATCH(
   request: Request,
@@ -22,7 +16,7 @@ export async function PATCH(
     return NextResponse.json(fail('Invalid JSON'), { status: 400 })
   }
 
-  const parsed = patchSchema.safeParse(body)
+  const parsed = patchSourceSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(fail(parsed.error.message), { status: 400 })
   }

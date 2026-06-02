@@ -41,6 +41,21 @@ describe('PATCH /api/sources/[id]', () => {
     expect(body.data.name).toBe('Updated')
   })
 
+
+  it('edits source config', async () => {
+    const source = await createSource()
+    const res = await PATCH(
+      new Request(`http://localhost/api/sources/${source.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ config: { tier: 'CORE', language: 'zh' } }),
+        headers: { 'content-type': 'application/json' },
+      }),
+      { params: Promise.resolve({ id: source.id }) },
+    )
+    const body = await res.json()
+    expect(body.data.config.tier).toBe('CORE')
+  })
+
   it('returns 404 for missing source', async () => {
     const res = await PATCH(
       new Request('http://localhost/api/sources/nonexistent', {
