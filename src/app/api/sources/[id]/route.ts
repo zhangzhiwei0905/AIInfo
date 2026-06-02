@@ -7,7 +7,6 @@ const patchSchema = z.object({
   name: z.string().min(1).optional(),
   url: z.string().url().nullable().optional(),
   enabled: z.boolean().optional(),
-  config: z.record(z.unknown()).optional(),
 })
 
 export async function PATCH(

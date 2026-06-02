@@ -7,7 +7,6 @@ const createSchema = z.object({
   type: z.enum(['RSS', 'GITHUB_TRENDING', 'HACKERNEWS', 'REDDIT']),
   name: z.string().min(1),
   url: z.string().url().optional().nullable(),
-  config: z.record(z.unknown()).optional(),
 })
 
 export async function GET(_request: Request) {

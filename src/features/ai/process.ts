@@ -13,7 +13,7 @@ const SYSTEM_PROMPT = `你是一个 AI 资讯助手。请根据给定文章标�
 
 interface ItemInput {
   title: string
-  rawContent?: string
+  rawContent?: string | null
   url: string
 }
 
