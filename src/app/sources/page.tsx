@@ -163,7 +163,10 @@ export default function SourcesPage() {
     setLoading(false)
   }
 
-  useEffect(() => { loadSources() }, [])
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadSources()
+  }, [])
 
   async function toggleEnabled(id: string, enabled: boolean) {
     const res = await fetch(`/api/sources/${id}`, {
